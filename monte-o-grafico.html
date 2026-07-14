@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Monte o Gráfico — Jogo de Estatística</title>
+<style>
+  :root{
+    --paper:#F6F3EA;
+    --paper-line:#DAD3BE;
+    --ink:#26302B;
+    --ink-soft:#5B6660;
+    --teal:#1B6B6F;
+    --teal-dark:#134F52;
+    --gold:#E2A030;
+    --good:#3E8E5A;
+    --bad:#C1443B;
+    --paper-card:#FFFEF9;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0;
+    padding:0;
+    background:
+      linear-gradient(var(--paper-line) 1px, transparent 1px) 0 0/100% 28px,
+      var(--paper);
+    color:var(--ink);
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app{
+    max-width:900px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:22px;
+  }
+
+  .eyebrow{
+    font-family: 'Courier New', 'JetBrains Mono', monospace;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--teal-dark);
+    font-weight:700;
+  }
+
+  h1{
+    font-size:2.1rem;
+    margin:6px 0 4px;
+    color:var(--ink);
+  }
+
+  .subtitle{
+    color:var(--ink-soft);
+    font-size:0.98rem;
+    max-width:560px;
+    margin:0 auto;
+  }
+
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    justify-content:center;
+    align-items:center;
+    margin:20px 0 26px;
+  }
+
+  .toggle{
+    display:inline-flex;
+    border:2px solid var(--ink);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .toggle button{
+    font-family:'Courier New', monospace;
+    font-size:13px;
+    letter-spacing:.03em;
+    padding:9px 16px;
+    border:none;
+    background:var(--paper-card);
+    color:var(--ink);
+    cursor:pointer;
+    font-weight:700;
+  }
+  .toggle button + button{ border-left:2px solid var(--ink); }
+  .toggle button.active{ background:var(--teal); color:#fff; }
+
+  button.action{
+    font-family:'Courier New', monospace;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:.03em;
+    padding:9px 18px;
+    border:2px solid var(--ink);
+    border-radius:8px;
+    background:var(--gold);
+    color:var(--ink);
+    cursor:pointer;
+  }
+  button.action:hover{ filter:brightness(1.05); }
+  button.action.secondary{ background:var(--paper-card); }
+  button.action:disabled{ opacity:.45; cursor:not-allowed; }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 220px 1fr;
+    gap:22px;
+    align-items:start;
+  }
+  @media (max-width:680px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background:var(--paper-card);
+    border:2px solid var(--ink);
+    border-radius:10px;
+    padding:16px;
+    box-shadow:4px 4px 0 rgba(38,48,43,0.12);
+  }
+
+  .card h2{
+    font-size:0.95rem;
+    margin:0 0 10px;
+    font-family:'Courier New', monospace;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color:var(--teal-dark);
+    border-bottom:2px dashed var(--paper-line);
+    padding-bottom:8px;
+  }
+
+  table.data-table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:'Courier New', monospace;
+    font-size:14px;
+  }
+  table.data-table th, table.data-table td{
+    text-align:left;
+    padding:6px 4px;
+    border-bottom:1px solid var(--paper-line);
+  }
+  table.data-table th{ color:var(--ink-soft); font-weight:700; }
+  table.data-table td.val{ text-align:right; font-weight:700; color:var(--teal-dark); }
+
+  .unit-note{
+    margin-top:10px;
+    font-size:12px;
+    color:var(--ink-soft);
+    font-style:italic;
+  }
+
+  .chart-wrap{
+    position:relative;
+  }
+
+  svg#chart{
+    width:100%;
+    height:auto;
+    display:block;
+    touch-action:none;
+    cursor:crosshair;
+  }
+
+  .instructions{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    margin:10px 0 14px;
+    text-align:center;
+  }
+
+  .chart-actions{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    margin-top:6px;
+  }
+
+  .feedback{
+    margin-top:22px;
+    display:none;
+  }
+  .feedback.show{ display:block; }
+
+  .score-stamp{
+    display:inline-block;
+    border:3px solid var(--bad);
+    color:var(--bad);
+    transform:rotate(-4deg);
+    font-family:'Courier New', monospace;
+    font-weight:700;
+    font-size:1.4rem;
+    padding:8px 18px;
+    border-radius:8px;
+    margin:0 auto 16px;
+    text-align:center;
+  }
+  .score-stamp.perfect{
+    border-color:var(--good);
+    color:var(--good);
+  }
+  .score-stamp-wrap{ text-align:center; }
+
+  ul.result-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    font-family:'Courier New', monospace;
+    font-size:13.5px;
+    max-width:480px;
+    margin:0 auto;
+  }
+  ul.result-list li{
+    display:flex;
+    justify-content:space-between;
+    padding:6px 4px;
+    border-bottom:1px dashed var(--paper-line);
+  }
+  ul.result-list li .status{ font-weight:700; }
+  ul.result-list li.correct .status{ color:var(--good); }
+  ul.result-list li.wrong .status{ color:var(--bad); }
+
+  footer{
+    text-align:center;
+    margin-top:36px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    font-family:'Courier New', monospace;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="eyebrow">Estatística · Tabelas e Gráficos</div>
+    <h1>Monte o Gráfico</h1>
+    <p class="subtitle">Leia a tabela, clique no gráfico para posicionar cada valor na altura certa e confira sua pontuação no final.</p>
+  </header>
+
+  <div class="controls">
+    <div class="toggle" role="group" aria-label="Tipo de gráfico">
+      <button id="btn-bar" class="active">▮ Barras</button>
+      <button id="btn-line">╱ Linhas</button>
+    </div>
+    <button class="action secondary" id="btn-new">Nova tabela</button>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2 id="table-title">Tabela</h2>
+      <table class="data-table" id="data-table">
+        <thead><tr><th>Categoria</th><th style="text-align:right">Valor</th></tr></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+      <p class="unit-note" id="unit-note"></p>
+    </div>
+
+    <div class="card">
+      <h2>Seu gráfico</h2>
+      <div class="chart-wrap">
+        <svg id="chart" viewBox="0 0 580 350" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <p class="instructions">Clique dentro de cada coluna para marcar a altura correspondente ao valor da tabela.</p>
+      <div class="chart-actions">
+        <button class="action" id="btn-check">Conferir resposta</button>
+        <button class="action secondary" id="btn-retry" disabled>Tentar de novo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="feedback" id="feedback">
+    <div class="score-stamp-wrap">
+      <div class="score-stamp" id="score-stamp">0 / 0</div>
+    </div>
+    <ul class="result-list" id="result-list"></ul>
+  </div>
+
+  <footer>feito para trabalho de estatística — tabelas e gráficos</footer>
+</div>
+
+<script>
+(function(){
+  // ---------- Config do plano cartesiano ----------
+  const PAD_LEFT = 50, PAD_RIGHT = 20, PAD_TOP = 20, PAD_BOTTOM = 50;
+  const CELL_H = 28;        // px por unidade no eixo Y
+  const MAX_VALUE = 10;     // eixo Y vai de 0 a 10
+  const COL_W = 70, GAP = 40;
+  const GRID_H = CELL_H * MAX_VALUE;
+
+  const svg = document.getElementById('chart');
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // ---------- Cenários / temas da tabela ----------
+  const scenarios = [
+    { title: "Livros lidos por turma", unit: "livros lidos no bimestre", cats: ["Turma A","Turma B","Turma C","Turma D","Turma E"] },
+    { title: "Frutas vendidas na feira", unit: "caixas vendidas", cats: ["Maçã","Banana","Uva","Manga","Pêra"] },
+    { title: "Filmes assistidos no mês", unit: "pessoas", cats: ["Ação","Comédia","Terror","Drama","Animação"] },
+    { title: "Gols marcados no campeonato", unit: "gols", cats: ["Time 1","Time 2","Time 3","Time 4","Time 5"] },
+    { title: "Chuva registrada na semana", unit: "mm de chuva", cats: ["Seg","Ter","Qua","Qui","Sex"] },
+    { title: "Alunos por sala de aula", unit: "alunos", cats: ["6ºA","7ºB","8ºC","9ºD","1ºE"] }
+  ];
+
+  let state = {
+    scenario: null,
+    correct: [],
+    user: [],
+    chartType: 'bar',
+    checked: false
+  };
+
+  function randInt(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+  function newChallenge(){
+    const scenario = scenarios[randInt(0, scenarios.length-1)];
+    const correct = scenario.cats.map(()=> randInt(1, MAX_VALUE));
+    state.scenario = scenario;
+    state.correct = correct;
+    state.user = new Array(scenario.cats.length).fill(0);
+    state.checked = false;
+    renderTable();
+    renderChart();
+    document.getElementById('feedback').classList.remove('show');
+    document.getElementById('btn-retry').disabled = true;
+    document.getElementById('btn-check').disabled = false;
+  }
+
+  function renderTable(){
+    document.getElementById('table-title').textContent = state.scenario.title;
+    document.getElementById('unit-note').textContent = "Unidade: " + state.scenario.unit;
+    const body = document.getElementById('table-body');
+    body.innerHTML = '';
+    state.scenario.cats.forEach((cat, i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${cat}</td><td class="val">${state.correct[i]}</td>`;
+      body.appendChild(tr);
+    });
+  }
+
+  function plotWidth(){
+    const n = state.scenario.cats.length;
+    return n*COL_W + (n-1)*GAP;
+  }
+
+  function svgWidth(){ return PAD_LEFT + plotWidth() + PAD_RIGHT; }
+  function svgHeight(){ return PAD_TOP + GRID_H + PAD_BOTTOM; }
+
+  function colX(i){ return PAD_LEFT + i*(COL_W+GAP); }
+  function colCenter(i){ return colX(i) + COL_W/2; }
+  function yForValue(v){ return PAD_TOP + GRID_H - v*CELL_H; }
+
+  function el(tag, attrs){
+    const e = document.createElementNS(NS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function renderChart(){
+    const w = svgWidth(), h = svgHeight();
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.innerHTML = '';
+
+    // grade horizontal + rótulos do eixo Y
+    for(let v=0; v<=MAX_VALUE; v+=2){
+      const y = yForValue(v);
+      svg.appendChild(el('line', {
+        x1:PAD_LEFT, x2:PAD_LEFT+plotWidth(), y1:y, y2:y,
+        stroke:'#DAD3BE', 'stroke-width':1
+      }));
+      const label = el('text', {
+        x:PAD_LEFT-8, y:y+4, 'text-anchor':'end',
+        'font-family':'Courier New, monospace', 'font-size':11, fill:'#5B6660'
+      });
+      label.textContent = v;
+      svg.appendChild(label);
+    }
+
+    // eixo X (linha base)
+    svg.appendChild(el('line', {
+      x1:PAD_LEFT, x2:PAD_LEFT+plotWidth(), y1:PAD_TOP+GRID_H, y2:PAD_TOP+GRID_H,
+      stroke:'#26302B', 'stroke-width':2
+    }));
+    // eixo Y
+    svg.appendChild(el('line', {
+      x1:PAD_LEFT, x2:PAD_LEFT, y1:PAD_TOP, y2:PAD_TOP+GRID_H,
+      stroke:'#26302B', 'stroke-width':2
+    }));
+
+    // rótulos do eixo X
+    state.scenario.cats.forEach((cat, i)=>{
+      const label = el('text', {
+        x:colCenter(i), y:PAD_TOP+GRID_H+22, 'text-anchor':'middle',
+        'font-family':'Courier New, monospace', 'font-size':12, fill:'#26302B', 'font-weight':'bold'
+      });
+      label.textContent = cat;
+      svg.appendChild(label);
+    });
+
+    // grupo para as marcas do usuário (redesenhado a cada clique)
+    const drawGroup = el('g', {id:'draw-group'});
+    svg.appendChild(drawGroup);
+
+    // alvos de clique (invisíveis) por coluna
+    state.scenario.cats.forEach((cat, i)=>{
+      const target = el('rect', {
+        x:colX(i), y:PAD_TOP, width:COL_W, height:GRID_H,
+        fill:'transparent', 'data-index':i, style:'cursor:pointer'
+      });
+      target.addEventListener('click', (e)=> handleClick(e, i));
+      svg.appendChild(target);
+    });
+
+    drawUserMarks();
+  }
+
+  function svgPointFromEvent(e){
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const ctm = svg.getScreenCTM().inverse();
+    return pt.matrixTransform(ctm);
+  }
+
+  function handleClick(e, i){
+    if(state.checked) return;
+    const p = svgPointFromEvent(e);
+    let value = Math.round((PAD_TOP+GRID_H - p.y)/CELL_H);
+    value = Math.max(0, Math.min(MAX_VALUE, value));
+    state.user[i] = value;
+    drawUserMarks();
+  }
+
+  function drawUserMarks(){
+    const group = document.getElementById('draw-group');
+    if(!group) return;
+    group.innerHTML = '';
+
+    if(state.chartType === 'bar'){
+      state.scenario.cats.forEach((cat, i)=>{
+        const v = state.user[i];
+        const barH = v*CELL_H;
+        const bar = el('rect', {
+          x: colX(i)+8, y: yForValue(v), width: COL_W-16, height: barH,
+          fill:'#1B6B6F', rx:3
+        });
+        group.appendChild(bar);
+
+        const label = el('text', {
+          x: colCenter(i), y: yForValue(v)-8, 'text-anchor':'middle',
+          'font-family':'Courier New, monospace', 'font-size':13, 'font-weight':'bold', fill:'#134F52'
+        });
+        label.textContent = v > 0 ? v : '';
+        group.appendChild(label);
+      });
+    } else {
+      // linha
+      const points = state.scenario.cats.map((cat,i)=> `${colCenter(i)},${yForValue(state.user[i])}`).join(' ');
+      const poly = el('polyline', {
+        points, fill:'none', stroke:'#1B6B6F', 'stroke-width':3, 'stroke-linejoin':'round', 'stroke-linecap':'round'
+      });
+      group.appendChild(poly);
+
+      state.scenario.cats.forEach((cat, i)=>{
+        const v = state.user[i];
+        const dot = el('circle', {
+          cx: colCenter(i), cy: yForValue(v), r:6, fill:'#1B6B6F', stroke:'#FFFEF9', 'stroke-width':2
+        });
+        group.appendChild(dot);
+
+        const label = el('text', {
+          x: colCenter(i), y: yForValue(v)-12, 'text-anchor':'middle',
+          'font-family':'Courier New, monospace', 'font-size':13, 'font-weight':'bold', fill:'#134F52'
+        });
+        label.textContent = v > 0 ? v : '';
+        group.appendChild(label);
+      });
+    }
+  }
+
+  function drawAnswerMark(i, correctValue){
+    const group = document.getElementById('draw-group');
+    const y = yForValue(correctValue);
+    const tick = el('line', {
+      x1: colX(i)-4, x2: colX(i)+COL_W+4, y1:y, y2:y,
+      stroke:'#C1443B', 'stroke-width':2, 'stroke-dasharray':'5,4'
+    });
+    group.appendChild(tick);
+    const label = el('text', {
+      x: colX(i)+COL_W+8, y: y+4, 'text-anchor':'start',
+      'font-family':'Courier New, monospace', 'font-size':11, 'font-weight':'bold', fill:'#C1443B'
+    });
+    label.textContent = correctValue;
+    group.appendChild(label);
+  }
+
+  function checkAnswer(){
+    state.checked = true;
+    document.getElementById('btn-check').disabled = true;
+    document.getElementById('btn-retry').disabled = false;
+
+    let correctCount = 0;
+    const list = document.getElementById('result-list');
+    list.innerHTML = '';
+
+    state.scenario.cats.forEach((cat, i)=>{
+      const isCorrect = state.user[i] === state.correct[i];
+      if(isCorrect) correctCount++;
+      else drawAnswerMark(i, state.correct[i]);
+
+      const li = document.createElement('li');
+      li.className = isCorrect ? 'correct' : 'wrong';
+      li.innerHTML = `<span>${cat} — você marcou ${state.user[i]}${isCorrect ? '' : ', certo era ' + state.correct[i]}</span><span class="status">${isCorrect ? '✔ certo' : '✘ errado'}</span>`;
+      list.appendChild(li);
+    });
+
+    const stamp = document.getElementById('score-stamp');
+    stamp.textContent = `${correctCount} / ${state.scenario.cats.length}`;
+    stamp.classList.toggle('perfect', correctCount === state.scenario.cats.length);
+
+    document.getElementById('feedback').classList.add('show');
+  }
+
+  function retry(){
+    state.user = new Array(state.scenario.cats.length).fill(0);
+    state.checked = false;
+    document.getElementById('btn-check').disabled = false;
+    document.getElementById('btn-retry').disabled = true;
+    document.getElementById('feedback').classList.remove('show');
+    renderChart();
+  }
+
+  function setChartType(type){
+    state.chartType = type;
+    document.getElementById('btn-bar').classList.toggle('active', type==='bar');
+    document.getElementById('btn-line').classList.toggle('active', type==='line');
+    if(!state.checked){
+      state.user = new Array(state.scenario.cats.length).fill(0);
+      renderChart();
+    }
+  }
+
+  document.getElementById('btn-bar').addEventListener('click', ()=> setChartType('bar'));
+  document.getElementById('btn-line').addEventListener('click', ()=> setChartType('line'));
+  document.getElementById('btn-new').addEventListener('click', newChallenge);
+  document.getElementById('btn-check').addEventListener('click', checkAnswer);
+  document.getElementById('btn-retry').addEventListener('click', retry);
+
+  newChallenge();
+})();
+</script>
+</body>
+</html>
